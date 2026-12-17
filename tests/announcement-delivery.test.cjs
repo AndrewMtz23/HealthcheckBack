@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {AnnouncementDeliveryWorker}=require('../services/notification-service/src/services/announcement-delivery-worker');
+const {AnnouncementDeliveryWorker}=require('../services/notification-service/dist/services/announcement-delivery-worker');
 test('announcement delivery stays paused when versioned tables are absent',async()=>{
  const queries=[];const pool={connect:async()=>({query:async(sql)=>{queries.push(sql);if(sql.includes('to_regclass'))return {rows:[{announcements:null,emails:null}]};return {rows:[]};},release(){}})};
  const worker=new AnnouncementDeliveryWorker({pool,send:async()=>{throw Error('SMTP must not run');}});

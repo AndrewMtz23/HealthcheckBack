@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const base = path.resolve(__dirname, '../services/notification-service/src');
+const base = path.resolve(__dirname, '../services/notification-service/dist');
 // Providers and scheduler are external effects: trap attempts without contacting them.
 function load(file, dependencies, env={HEALTHCHECK_DIAGNOSTIC:'1'}) {
   const module = {exports:{}};

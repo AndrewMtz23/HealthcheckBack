@@ -31,7 +31,7 @@ async function main(){try{
  const published=await call(`/admin/announcements/${createdDraft.data.id}/publish`,{method:'POST',body:{}});assert.equal(published.status,200);assert.equal(published.data.audience_count,2);
  await call(`/admin/announcements/${createdDraft.data.id}/publish`,{method:'POST',body:{}});
  let rows=await db.query('SELECT state,count(*)::int AS n FROM system_announcement_emails WHERE announcement_id=$1 GROUP BY state',[createdDraft.data.id]);assert.deepEqual(rows.rows.map(r=>[r.state,r.n]),[['queued',2]]);
- pool=new Pool({...cfg,database});const sent=[];const {AnnouncementDeliveryWorker}=require('../services/notification-service/src/services/announcement-delivery-worker');
+ pool=new Pool({...cfg,database});const sent=[];const {AnnouncementDeliveryWorker}=require('../services/notification-service/dist/services/announcement-delivery-worker');
  const worker=new AnnouncementDeliveryWorker({pool,send:async(user,notice,id)=>{sent.push({user,notice,id});return {accepted:[user.email],rejected:[]};}});
  assert.equal((await worker.runOnce()).ready,true);assert.equal(sent.length,2);assert.equal(new Set(sent.map(x=>x.id)).size,2);
  rows=await db.query('SELECT state,count(*)::int AS n FROM system_announcement_emails WHERE announcement_id=$1 GROUP BY state',[createdDraft.data.id]);assert.deepEqual(rows.rows.map(r=>[r.state,r.n]),[['sent',2]]);
@@ -39,8 +39,9 @@ async function main(){try{
  assert.equal((await call(`/system-announcements/${createdDraft.data.id}/read`,{token:memberToken,method:'POST',body:{}})).status,200);
  inbox=await call('/inbox?limit=5&page=1',{token:memberToken});assert.equal(inbox.data.unread_count,0);
  await db.query("INSERT INTO usuarios(id,nombre,email,contrasena,rol,activo) VALUES(4,'Late Member','late@example.invalid',$1,'usuario',true)",[hash]);
- const scheduled=await call('/admin/announcements',{method:'POST',body:{...draft,title:'Scheduled maintenance',publish_at:'2026-10-14T00:00:00Z'}});assert.equal(scheduled.status,201);
- assert.equal((await call(`/admin/announcements/${scheduled.data.id}/schedule`,{method:'POST',body:{publish_at:'2026-10-14T00:00:00Z'}})).status,200);
+ const publishAt=new Date(Date.now()+3600000).toISOString();
+ const scheduled=await call('/admin/announcements',{method:'POST',body:{...draft,title:'Scheduled maintenance',publish_at:publishAt}});assert.equal(scheduled.status,201);
+ assert.equal((await call(`/admin/announcements/${scheduled.data.id}/schedule`,{method:'POST',body:{publish_at:publishAt}})).status,200);
  await db.query('UPDATE system_announcements SET publish_at=now()-interval \'1 minute\' WHERE id=$1',[scheduled.data.id]);
  await worker.runOnce({deliver:false});const due=(await db.query('SELECT status,audience_count FROM system_announcements WHERE id=$1',[scheduled.data.id])).rows[0];assert.equal(due.status,'published');assert.equal(due.audience_count,3);
  const totals=await db.query("SELECT state,total::int FROM system_announcement_email_totals WHERE announcement_id=$1 ORDER BY state",[scheduled.data.id]);assert(totals.rows.some(r=>r.state==='queued'&&r.total===3));

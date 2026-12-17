@@ -89,7 +89,7 @@ jobs:
           done
       - name: Compile TypeScript services
         run: |
-          for service in api-gateway services/auth-service services/news-service; do
+          for service in api-gateway services/auth-service services/news-service services/notification-service; do
             npm run build --prefix "$service"
           done
       - name: Share compiled services with regression tests
@@ -100,6 +100,7 @@ jobs:
             api-gateway/dist/
             services/auth-service/dist/
             services/news-service/dist/
+            services/notification-service/dist/
           if-no-files-found: error
           retention-days: 1
 

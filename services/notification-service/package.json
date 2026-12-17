@@ -2,13 +2,13 @@
   "name": "healthcheck-notification-service",
   "version": "1.0.0",
   "description": "Servicio de notificaciones para la plataforma HealthCheck",
-  "main": "src/app.js",
+  "main": "dist/app.js",
   "scripts": {
     "build": "node build.cjs",
     "typecheck": "tsc --noEmit",
-    "start": "node src/app.js",
-    "dev": "nodemon src/app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node dist/app.js",
+    "dev": "nodemon --watch src --ext js,ts --exec \"node build.cjs && node dist/app.js\"",
+    "test": "npm run build && node --test ../../tests/notification-config.test.cjs ../../tests/notification-email.test.cjs ../../tests/notification-schedule.test.cjs ../../tests/notification-startup.test.cjs ../../tests/announcement-delivery.test.cjs ../../tests/diagnostic-safety.test.cjs ../../tests/retired-notifications.test.cjs ../../tests/system-logs-notifications.test.cjs ../../tests/notification-build.test.cjs"
   },
   "keywords": [
     "health",
@@ -28,7 +28,12 @@
     "pg": "^8.11.3"
   },
   "devDependencies": {
+    "@types/cors": "2.8.19",
+    "@types/express": "4.17.25",
     "@types/node": "22.20.7",
+    "@types/node-cron": "3.0.11",
+    "@types/nodemailer": "6.4.24",
+    "@types/pg": "8.23.1",
     "nodemon": "^3.0.3",
     "typescript": "5.8.3"
   }

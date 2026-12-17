@@ -1,9 +1,9 @@
-const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
+const fs=require('node:fs'),path=require('node:path'),{spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 function runService(name,mode='diagnostic'){
 const live=mode==='local';
 const e=require('./diagnostic-config.cjs').loadLocalConfig();
-const definitions={auth:['services/auth-service',3001,'dist/app.js'],news:['services/news-service',3003,'dist/app.js'],notifications:['services/notification-service',3004,'src/app.js'],gateway:['api-gateway',4000,'dist/app.js'],frontend:['../HealthcheckFront',3000,'node_modules/next/dist/bin/next','dev','-p','3000'],ml:['services/ml-service',5000,'app.py']};
+const definitions={auth:['services/auth-service',3001,'dist/app.js'],news:['services/news-service',3003,'dist/app.js'],notifications:['services/notification-service',3004,'dist/app.js'],gateway:['api-gateway',4000,'dist/app.js'],frontend:['../HealthcheckFront',3000,'node_modules/next/dist/bin/next','dev','-p','3000'],ml:['services/ml-service',5000,'app.py']};
 definitions['link-monitor']=['services/link-monitor-service',3005];
 const def=definitions[name];if(!def)throw Error('Unknown service');
 const [dir,port,...args]=def,cwd=path.resolve(root,dir);
@@ -15,6 +15,11 @@ env.RECOVERY_MAIL_ENABLED='false';
 // Approved administrative actions also write through news. External guards remain.
 if(name==='auth'||name==='news'||(live&&['ml','link-monitor'].includes(name)))env.PGOPTIONS='-c default_transaction_read_only=off -c statement_timeout=10000';
 Object.assign(env,require('./local-service-env.cjs').localServiceEnv(name,mode,live?require('./local-secrets.cjs').loadLocalSecrets(root):{}));
+if(name==='notifications'){
+const build=spawnSync(process.execPath,['build.cjs'],{cwd,stdio:'inherit',windowsHide:true});
+if(build.error)throw build.error;
+if(build.status!==0){console.error('Notification service build failed');process.exitCode=build.status??1;return null;}
+}
 const exe=name==='link-monitor'?require('./link-monitor-run.cjs').launchDefinition(root,env,!live).exe:name==='ml'?path.join(cwd,'.venv/Scripts/python.exe'):process.execPath;
 const child=spawn(exe,args,{cwd,env,stdio:'inherit',windowsHide:true});
 child.on('error',()=>{console.error('Diagnostic child could not start');process.exitCode=1;});

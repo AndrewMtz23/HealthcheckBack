@@ -4,7 +4,7 @@ test('delivery summary describes SMTP acceptance without claiming delivery or lo
  process.env.AUDIT_ENABLED='true';
  try{
   const events=[];const client={query:async(_sql,args)=>events.push(JSON.parse(args[0]))};
-  const {DeliveryAudit}=require('../services/notification-service/src/services/audit');
+  const {DeliveryAudit}=require('../services/notification-service/dist/services/audit');
   const empty=new DeliveryAudit(client);await empty.finish();assert.equal(events.length,0);
   const audit=new DeliveryAudit(client);await audit.start();await audit.start();audit.record('sent');audit.record('failed');await audit.finish();
   assert.equal(events.length,2);assert.equal(events[0].request_id,events[1].request_id);
@@ -24,7 +24,7 @@ test('an audit failure rolls back an unattempted announcement claim',async()=>{
   return {rows:[]};
  }};
  try{
-  const {AnnouncementDeliveryWorker}=require('../services/notification-service/src/services/announcement-delivery-worker');
+  const {AnnouncementDeliveryWorker}=require('../services/notification-service/dist/services/announcement-delivery-worker');
   const worker=new AnnouncementDeliveryWorker({pool:{connect:async()=>client},send:async()=>{sends++;}});
   worker.publishDue=async()=>{};
   await assert.rejects(()=>worker.runOnce(),/AUDIT_WRITE_FAILED/);

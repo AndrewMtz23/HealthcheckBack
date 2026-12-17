@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const source=fs.readFileSync(require.resolve('../services/notification-service/src/config/email'),'utf8');
+const source=fs.readFileSync(require.resolve('../services/notification-service/dist/config/email'),'utf8');
 function load(env){const calls=[],module={exports:{}};vm.runInNewContext(source,{module,exports:module.exports,process:{env},require:()=>({createTransport:options=>{calls.push(options);return {sendMail:async()=>({accepted:[]})};}})});return {...module.exports,calls};}
 const settings={NOTIFICATION_DELIVERY_ENABLED:'true',EMAIL_HOST:'smtp.example.invalid',EMAIL_PORT:'587',EMAIL_SECURE:'false',EMAIL_USER:'synthetic@example.invalid',EMAIL_PASS:'synthetic'};
 test('delivery is disabled unless opted in with complete settings and never creates diagnostic SMTP transport',async()=>{

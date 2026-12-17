@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const base=path.resolve(__dirname,'../services/notification-service/src');
+const base=path.resolve(__dirname,'../services/notification-service/dist');
 function notifier(sendMail){
  const logs=[],module={exports:{}};const config={transporter:{sendMail},emailDefaults:{from:'synthetic@example.invalid'}};
  vm.runInNewContext(fs.readFileSync(path.join(base,'services/notification/email.notifier.js'),'utf8'),{module,exports:module.exports,process:{env:{}},require(name){if(name.includes('interface'))return class{};if(name.includes('config'))return name.endsWith('/email')?config:{emailConfig:config};if(name.includes('logger'))return {error:(...args)=>logs.push(args)};throw Error(name);}});

@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const {Client,Pool}=require('../services/notification-service/node_modules/pg');
-const {DeliveryWorker}=require('../services/notification-service/src/services/delivery-worker');
+const {DeliveryWorker}=require('../services/notification-service/dist/services/delivery-worker');
 const root=path.resolve(__dirname,'..'),database='notifications_'+randomUUID().replaceAll('-','');
 const cfg={host:'127.0.0.1',port:Number(process.env.EDITORIAL_TEST_PORT||55432),user:'phase00',password:'unused'};
 Object.assign(process.env,{DB_HOST:cfg.host,DB_PORT:String(cfg.port),DB_USER:cfg.user,DB_PASSWORD:cfg.password,DB_NAME:database,NODE_ENV:'test',JWT_SECRET:'synthetic-notification-history-secret',GOOGLE_CLIENT_ID:'',GOOGLE_CLIENT_SECRET:'',NOTIFICATION_DELIVERY_ENABLED:'false'});

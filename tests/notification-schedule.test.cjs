@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {deliveryWindow,retryOutcome}=require('../services/notification-service/src/services/delivery-policy');
+const {deliveryWindow,retryOutcome}=require('../services/notification-service/dist/services/delivery-policy');
 test('daily and weekly windows follow Mexico City 09:00, never future slots',()=>{
  assert.equal(deliveryWindow('diaria',new Date('2026-10-09T14:59:00Z')).until.toISOString(),'2026-10-08T15:00:00.000Z');
  assert.equal(deliveryWindow('diaria',new Date('2026-10-09T15:00:00Z')).until.toISOString(),'2026-10-09T15:00:00.000Z');
