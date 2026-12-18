@@ -5,29 +5,29 @@ const logger = {
     /**
      * Registra mensaje informativo
      * @param {string} message - Mensaje a registrar
-     * @param {any} data - Datos adicionales (opcional)
+     * @param {unknown} data - Datos adicionales (opcional)
      */
-    info: (message, data) => {
+    info: (message: string, data?: unknown) => {
       console.log(`[INFO][${new Date().toISOString()}] ${message}`, data ? data : '');
     },
-    
+
     /**
      * Registra mensaje de advertencia
      * @param {string} message - Mensaje a registrar
-     * @param {any} data - Datos adicionales (opcional)
+     * @param {unknown} data - Datos adicionales (opcional)
      */
-    warn: (message, data) => {
+    warn: (message: string, data?: unknown) => {
       console.warn(`[WARN][${new Date().toISOString()}] ${message}`, data ? data : '');
     },
-    
+
     /**
      * Registra mensaje de error
      * @param {string} message - Mensaje a registrar
-     * @param {any} error - Error a registrar (opcional)
+     * @param {unknown} error - Error a registrar (opcional)
      */
-    error: (message, error) => {
+    error: (message: string, error?: unknown) => {
       console.error(`[ERROR][${new Date().toISOString()}] ${message}`, error ? error : '');
     }
   };
-  
-  module.exports = logger;
+
+  export = logger;

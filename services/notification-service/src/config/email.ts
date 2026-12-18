@@ -1,4 +1,4 @@
-const nodemailer = require('nodemailer');
+import nodemailer = require('nodemailer');
 
 const env = process.env;
 const port = Number(env.EMAIL_PORT || 587);
@@ -21,7 +21,7 @@ const emailDefaults = {
   }
 };
 
-module.exports = {
+export {
   enabled,
   transporter,
   emailDefaults
