@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "start": "node dist/app.js",
     "dev": "nodemon --watch src --ext js,ts --exec \"node build.cjs && node dist/app.js\"",
-    "test": "npm run build && node --test ../../tests/notification-config.test.cjs ../../tests/notification-email.test.cjs ../../tests/notification-schedule.test.cjs ../../tests/notification-startup.test.cjs ../../tests/announcement-delivery.test.cjs ../../tests/diagnostic-safety.test.cjs ../../tests/retired-notifications.test.cjs ../../tests/system-logs-notifications.test.cjs ../../tests/notification-build.test.cjs"
+    "test": "npm run build && node --test ../../tests/notification-config.test.cjs ../../tests/notification-email.test.cjs ../../tests/notification-schedule.test.cjs ../../tests/notification-startup.test.cjs ../../tests/announcement-delivery.test.cjs ../../tests/diagnostic-safety.test.cjs ../../tests/retired-notifications.test.cjs ../../tests/system-logs-notifications.test.cjs ../../tests/notification-build.test.cjs ../../tests/notification-models.test.cjs"
   },
   "keywords": [
     "health",

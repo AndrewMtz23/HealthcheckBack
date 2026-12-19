@@ -1,5 +1,30 @@
-const { pool } = require('../config/database');
-const logger = require('../utils/logger');
+import { pool } from '../config/database';
+import logger = require('../utils/logger');
+import type { Frequency } from '../types/delivery';
+
+interface Preferences {
+  recibir_notificaciones: boolean | null;
+  frecuencia_notificaciones: Frequency | null;
+  tipo_notificacion: 'email' | 'sms';
+}
+interface UserTopicRow {
+  id: number;
+  tema_id: number;
+  tema_nombre: string;
+}
+interface Topic {
+  id: number;
+  nombre: string;
+}
+interface ActiveUserRow {
+  id: number;
+  email: string;
+  telefono: string | null;
+  nombre: string;
+  tipo_notificacion: 'email';
+  frecuencia_notificaciones: Frequency | null;
+}
+type ActiveUser = ActiveUserRow & { topics: Topic[] };
 
 /**
  * Modelo para operaciones relacionadas con preferencias de usuario
@@ -10,20 +35,20 @@ class PreferenceModel {
    * @param {number} userId - ID del usuario
    * @returns {Promise<Object>} - Preferencias y temas de interés
    */
-  async getByUserId(userId) {
+  async getByUserId(userId: number): Promise<{ preferences: (Preferences & { id: number }) | null; topics: UserTopicRow[] }> {
     try {
       // Obtener preferencias y temas de interés en dos consultas paralelas
       const [preferencesResult, topicsResult] = await Promise.all([
-        pool.query(
+        pool.query<Preferences & { id: number }>(
           'SELECT id, recibir_notificaciones, frecuencia_notificaciones, tipo_notificacion FROM preferencias_usuario WHERE usuario_id = $1',
           [userId]
         ),
-        pool.query(
+        pool.query<UserTopicRow>(
           'SELECT put.id, t.id as tema_id, t.nombre as tema_nombre FROM preferencias_usuario_temas put JOIN temas t ON put.tema_id = t.id WHERE put.usuario_id = $1',
           [userId]
         )
       ]);
-      
+
       return {
         preferences: preferencesResult.rows[0] || null,
         topics: topicsResult.rows
@@ -33,26 +58,26 @@ class PreferenceModel {
       throw error;
     }
   }
-  
+
   /**
    * Actualiza o crea las preferencias generales de un usuario
    * @param {number} userId - ID del usuario
    * @param {Object} data - Nuevas preferencias
    * @returns {Promise<boolean>} - Éxito de la operación
    */
-  async updatePreferences(userId, data) {
+  async updatePreferences(userId: number, data: Preferences): Promise<boolean> {
     const { recibir_notificaciones, frecuencia_notificaciones, tipo_notificacion } = data;
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
-      
+
       // Verificar si existen preferencias para este usuario
-      const checkResult = await client.query(
+      const checkResult = await client.query<{ id: number }>(
         'SELECT id FROM preferencias_usuario WHERE usuario_id = $1',
         [userId]
       );
-      
+
       if (checkResult.rows.length > 0) {
         // Actualizar preferencias existentes
         await client.query(
@@ -73,7 +98,7 @@ class PreferenceModel {
           [userId, recibir_notificaciones, frecuencia_notificaciones, tipo_notificacion]
         );
       }
-      
+
       await client.query('COMMIT');
       return true;
     } catch (error) {
@@ -84,14 +109,14 @@ class PreferenceModel {
       client.release();
     }
   }
-  
+
   /**
    * Añade un tema de interés para un usuario
    * @param {number} userId - ID del usuario
    * @param {number} topicId - ID del tema
    * @returns {Promise<boolean>} - Éxito de la operación
    */
-  async addTopic(userId, topicId) {
+  async addTopic(userId: number, topicId: number): Promise<boolean> {
     try {
       await pool.query(
         'INSERT INTO preferencias_usuario_temas (usuario_id, tema_id) VALUES ($1, $2) ON CONFLICT (usuario_id, tema_id) DO NOTHING',
@@ -103,14 +128,14 @@ class PreferenceModel {
       throw error;
     }
   }
-  
+
   /**
    * Elimina un tema de interés de un usuario
    * @param {number} userId - ID del usuario
    * @param {number} topicId - ID del tema
    * @returns {Promise<boolean>} - Éxito de la operación
    */
-  async removeTopic(userId, topicId) {
+  async removeTopic(userId: number, topicId: number): Promise<boolean> {
     try {
       await pool.query(
         'DELETE FROM preferencias_usuario_temas WHERE usuario_id = $1 AND tema_id = $2',
@@ -122,14 +147,14 @@ class PreferenceModel {
       throw error;
     }
   }
-  
+
   /**
    * Obtiene todos los temas disponibles
    * @returns {Promise<Array>} - Lista de temas
    */
-  async getAllTopics() {
+  async getAllTopics(): Promise<Array<Topic & { descripcion: string | null }>> {
     try {
-      const result = await pool.query(
+      const result = await pool.query<Topic & { descripcion: string | null }>(
         'SELECT id, nombre, descripcion FROM temas WHERE activo = TRUE ORDER BY nombre'
       );
       return result.rows;
@@ -138,41 +163,42 @@ class PreferenceModel {
       throw error;
     }
   }
-  
+
   /**
    * Obtiene usuarios con notificaciones activas y sus temas de interés
    * @returns {Promise<Array>} - Lista de usuarios con preferencias
    */
-  async getUsersWithActiveNotifications() {
+  async getUsersWithActiveNotifications(): Promise<ActiveUser[]> {
     const client = await pool.connect();
-    
+
     try {
       // Obtener usuarios con notificaciones activas
-      const usersResult = await client.query(
+      const usersResult = await client.query<ActiveUserRow>(
         `SELECT DISTINCT u.id, u.email, u.telefono, u.nombre, pu.tipo_notificacion, pu.frecuencia_notificaciones
          FROM usuarios u
          JOIN preferencias_usuario pu ON u.id = pu.usuario_id
          WHERE u.activo = TRUE AND pu.recibir_notificaciones = TRUE AND pu.tipo_notificacion = 'email'`
       );
-      
-      const users = [];
-      
+
+      const users: ActiveUser[] = [];
+
       // Para cada usuario, obtener sus temas de interés
       for (const user of usersResult.rows) {
-        const topicsResult = await client.query(
+        if (!Number.isInteger(user?.id)) throw new TypeError('Invalid user ID');
+        const topicsResult = await client.query<Topic>(
           `SELECT t.id, t.nombre
            FROM preferencias_usuario_temas put
            JOIN temas t ON put.tema_id = t.id
            WHERE put.usuario_id = $1 AND t.activo = TRUE`,
           [user.id]
         );
-        
+
         users.push({
           ...user,
           topics: topicsResult.rows
         });
       }
-      
+
       return users;
     } catch (error) {
       logger.error('Error al obtener usuarios con notificaciones activas:', error);
@@ -183,4 +209,4 @@ class PreferenceModel {
   }
 }
 
-module.exports = new PreferenceModel();
+export = new PreferenceModel();
