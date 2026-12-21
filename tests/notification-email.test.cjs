@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const base=path.resolve(__dirname,'../services/notification-service/dist');
 function notifier(sendMail){
  const logs=[],module={exports:{}};const config={transporter:{sendMail},emailDefaults:{from:'synthetic@example.invalid'}};
- vm.runInNewContext(fs.readFileSync(path.join(base,'services/notification/email.notifier.js'),'utf8'),{module,exports:module.exports,process:{env:{}},require(name){if(name.includes('interface'))return class{};if(name.includes('config'))return name.endsWith('/email')?config:{emailConfig:config};if(name.includes('logger'))return {error:(...args)=>logs.push(args)};throw Error(name);}});
+ vm.runInNewContext(fs.readFileSync(path.join(base,'services/notification/email.notifier.js'),'utf8'),{module,exports:module.exports,process:{env:{}},require(name){if(name==='../delivery-policy')return require(path.join(base,'services/delivery-policy'));if(name.includes('interface'))return class{};if(name.includes('config'))return name.endsWith('/email')?config:{emailConfig:config};if(name.includes('logger'))return {error:(...args)=>logs.push(args)};throw Error(name);}});
  return {api:new module.exports(),logs};
 }
 test('one rejected recipient preserves prior successes and does not stop later recipients',async()=>{
@@ -25,4 +25,9 @@ test('system announcement emails escape plain text and use an individual stable 
  await api.sendAnnouncement({email:'synthetic@example.invalid'}, {title:'<Maintenance>',body:'Line one\n<script>alert(1)</script>'},'<announcement-1@example.invalid>');
  assert.equal(mail.to,'synthetic@example.invalid');assert.equal(mail.messageId,'<announcement-1@example.invalid>');
  assert(!mail.html.includes('<script>'));assert(mail.html.includes('&lt;script&gt;'));assert(mail.text.includes('<script>'));assert(!mail.html.includes('cc:'));
+});
+
+test('malformed SMTP acceptance cannot mark mail as sent', async () => {
+ const {api}=notifier(async()=>({accepted:'invalid',rejected:[]}));
+ assert.equal(await api.send({email:'one@example.invalid'},{titulo:'Synthetic',mensaje:'Test'}),false);
 });

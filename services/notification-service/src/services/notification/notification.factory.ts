@@ -1,4 +1,4 @@
-const EmailNotifier = require('./email.notifier');
+import EmailNotifier = require('./email.notifier');
 
 /**
  * Factory para crear notificadores según el tipo
@@ -10,7 +10,7 @@ class NotificationFactory {
    * @param {string} type - Canal admitido: email
    * @returns {Object} - Instancia del notificador apropiado
    */
-  createNotifier(type) {
+  createNotifier(type: string): EmailNotifier {
     switch (type.toLowerCase()) {
       case 'email':
         return new EmailNotifier();
@@ -20,4 +20,4 @@ class NotificationFactory {
   }
 }
 
-module.exports = new NotificationFactory();
+export = new NotificationFactory();
