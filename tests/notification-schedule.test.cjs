@@ -26,3 +26,18 @@ test('ambiguous SMTP reports cannot establish rejection or acceptance',()=>{
  assert.equal(smtpAccepted({accepted:[],rejected:['test@example.invalid']}),false);
  assert.equal(smtpAccepted({accepted:['test@example.invalid'],rejected:[]}),true);
 });
+
+test('a missing frequency skips only the affected account',async()=>{
+ const {DeliveryWorker}=require('../services/notification-service/dist/services/delivery-worker');
+ const worker=new DeliveryWorker({});
+ const queries=[];
+ const client={async query(sql){
+   queries.push(sql);
+   if(sql.startsWith('SELECT u.id'))return {rows:[{id:1}]};
+   if(sql.startsWith('SELECT * FROM usuarios'))return {rows:[{id:1,activo:true,email:'test@example.invalid'}]};
+   if(sql.startsWith('SELECT * FROM preferencias'))return {rows:[{tipo_notificacion:'email',recibir_notificaciones:true,frecuencia_notificaciones:null}]};
+   return {rows:[]};
+ }};
+ await worker.generate(client,new Date());
+ assert.equal(queries.at(-1),'COMMIT');
+});
