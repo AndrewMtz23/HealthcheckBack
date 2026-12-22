@@ -1,10 +1,16 @@
 # Servicio de notificaciones HealthCheck
 
-Actualizado: 2026-10-07.
+Actualizado: 2026-12-16.
 
 Worker de correo electrónico y endpoint de salud `GET /` en puerto 3004. Twilio y la entrega SMS fueron retirados. No se necesitan sus credenciales.
 
 Las rutas heredadas `/api/notifications/*` devuelven 410: ya no permiten consultar cuentas arbitrarias, borrar registros ni iniciar entregas. El perfil y el dashboard usan `/api/auth/profile/preferences`, `/topics` y `/notifications`, con autenticación y comprobación de propietario en Auth. En diagnóstico, algunas rutas retiradas son bloqueadas antes con 503.
+
+## Compilación y pruebas
+
+Desde esta carpeta, con Node.js 22, ejecuta `npm ci`, `npm run typecheck` y `npm test`. La suite compila antes de probar. Para generar únicamente el artefacto, usa `npm run build`. Cada compilación limpia `dist` y convierte las fuentes TypeScript de `src` a CommonJS. Conserva el directorio compartido `../../shared/audit` en el despliegue.
+
+`npm start` ejecuta `dist/app.js` ya compilado. `npm run dev` recompila al cambiar las fuentes. Ambos pueden iniciar trabajos, así que para una comprobación sin efectos usa el modo diagnóstico. Desde la raíz del backend, `node scripts/diagnostic-run.cjs notifications` usa la configuración local de diagnóstico y compila antes de arrancar. Verifica `GET /` en el puerto 3004.
 
 ## Ejecución local
 
@@ -20,7 +26,7 @@ Usar el launcher protegido de la raíz del proyecto. `HEALTHCHECK_DIAGNOSTIC=1` 
 
 ## Comprobación
 
-Desde HealthcheckBack: `node --test tests/retired-notifications.test.cjs tests/diagnostic-safety.test.cjs`. Las pruebas bloquean proveedores externos; no certifican entrega real de correo. El detalle de integración y límites está en `../Docs/User/verificacion.md` desde la raíz del backend (documentación local, no publicada).
+Después del build, desde HealthcheckBack, ejecuta `node --test tests/retired-notifications.test.cjs tests/diagnostic-safety.test.cjs`. Las pruebas bloquean proveedores externos; no certifican entrega real de correo. El detalle de integración y límites está en `../Docs/User/verificacion.md` desde la raíz del backend (documentación local, no publicada).
 
 
 ## Avisos operativos del sitio

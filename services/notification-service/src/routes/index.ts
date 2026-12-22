@@ -1,4 +1,4 @@
-const express = require('express');
+import express = require('express');
 const router = express.Router();
 // User data is served exclusively through authenticated Auth profile routes.
 // Do not load legacy controllers: they trust URL/body user IDs and allow delivery.
@@ -7,4 +7,4 @@ router.use('/notifications', (_req, res) => res.status(410).json({
   code: 'LEGACY_NOTIFICATIONS_RETIRED'
 }));
 
-module.exports = router;
+export = router;

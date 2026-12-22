@@ -1,10 +1,11 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors'); 
-const { emailConfig } = require('./config');
-const routes = require('./routes');
-const schedulerService = require('./services/scheduler.service');
-const logger = require('./utils/logger');
+import dotenv = require('dotenv');
+dotenv.config();
+import express = require('express');
+import cors = require('cors');
+import './config';
+import routes = require('./routes');
+import schedulerService = require('./services/scheduler.service');
+import logger = require('./utils/logger');
 
 // Inicializar la aplicación Express
 const app = express();
@@ -43,7 +44,7 @@ const PORT = process.env.PORT || 3004;
 app.listen(PORT, async () => {
   if (diagnostic) { logger.info(`Service listening on ${PORT}; diagnostic mode disables jobs and delivery`); return; }
   logger.info(`Servicio iniciado en puerto ${PORT}`);
-  
+
   // Ejecutar inmediatamente al iniciar el servicio
   logger.info('Ejecutando verificación inicial de notificaciones...');
   try {
@@ -57,4 +58,4 @@ app.listen(PORT, async () => {
 // Scheduled in-app announcements continue while SMTP is disabled; delivery remains opt-in.
 if (!diagnostic) schedulerService.startScheduler();
 
-module.exports = app;
+export = app;

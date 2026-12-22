@@ -165,7 +165,7 @@ npm ci
 npm run dev
 ```
 
-The TypeScript services also provide `npm run build` and `npm start` to compile and run their JavaScript output. Notifications runs JavaScript directly with `npm start`.
+The TypeScript services also provide `npm run build` and `npm start` to compile and run their JavaScript output. For [Notifications](services/notification-service/README.md), run `npm run typecheck` and `npm test` in the service directory. Build before starting the service or running backend tests directly. The diagnostic runner rebuilds `dist/app.js` and disables scheduling and mail.
 
 ### 6. Start the ML service
 

@@ -1,12 +1,28 @@
-﻿const cron = require('node-cron');
-const {pool} = require('../config/database');
-const emailConfig = require('../config/email');
-const EmailNotifier = require('./notification/email.notifier');
-const {DeliveryWorker} = require('./delivery-worker');
-const {AnnouncementDeliveryWorker} = require('./announcement-delivery-worker');
-const logger = require('../utils/logger');
+import type { RunStatus } from '../types/delivery';
+import cron = require('node-cron');
+import { pool } from '../config/database';
+import emailConfig = require('../config/email');
+import EmailNotifier = require('./notification/email.notifier');
+import { DeliveryWorker } from './delivery-worker';
+import { AnnouncementDeliveryWorker } from './announcement-delivery-worker';
+import logger = require('../utils/logger');
 const notifier = new EmailNotifier();
+
+interface SchedulerStatus extends RunStatus {
+  enabled: boolean;
+  last_run: string | null;
+  announcements_ready?: boolean;
+}
+
 class SchedulerService {
+  private running: boolean;
+  private announcementRunning: boolean;
+  private readonly worker: DeliveryWorker;
+  private readonly announcementWorker: AnnouncementDeliveryWorker;
+  private task?: cron.ScheduledTask;
+  private announcementTask?: cron.ScheduledTask;
+  status: SchedulerStatus;
+
   constructor() {
     this.running = false;
     this.status = {enabled:emailConfig.enabled, ready:false, last_run:null};
@@ -14,7 +30,7 @@ class SchedulerService {
     this.worker = new DeliveryWorker({pool,send:(user,items,messageId)=>notifier.sendDelivery(user,items,messageId)});
     this.announcementWorker = new AnnouncementDeliveryWorker({pool,send:(user,announcement,messageId)=>notifier.sendAnnouncement(user,announcement,messageId),frontendUrl:process.env.FRONTEND_URL});
   }
-  async runOnce() {
+  async runOnce(): Promise<SchedulerStatus> {
     if (this.running) return this.status;
     this.running = true;
     try {
@@ -29,7 +45,7 @@ class SchedulerService {
     } finally { this.running = false; }
     return this.status;
   }
-  async runAnnouncementsOnce() {
+  async runAnnouncementsOnce(): Promise<RunStatus> {
     if(this.announcementRunning)return {ready:this.status.announcements_ready===true,busy:true};
     this.announcementRunning=true;
     try {
@@ -39,10 +55,10 @@ class SchedulerService {
     } catch {this.status.announcements_ready=false;logger.error('System announcement worker failed; inspect database and delivery state');return {ready:false};}
     finally {this.announcementRunning=false;}
   }
-  startScheduler() {
+  startScheduler(): void {
     if (this.task) return;
     this.task = cron.schedule('*/15 * * * *',()=>this.runOnce(),{timezone:'America/Mexico_City'});
     this.announcementTask = cron.schedule('* * * * *',()=>this.runAnnouncementsOnce(),{timezone:'America/Mexico_City'});
   }
 }
-module.exports = new SchedulerService();
+export = new SchedulerService();
